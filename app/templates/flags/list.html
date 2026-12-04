@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Feature Flags{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="/">Apps</a> / Feature Flag Admin</p>
+<h1>Feature Flag Admin</h1>
+<nav class="tabs">
+  <a href="/flags" class="active">Flags</a>
+  <a href="/flags/audit">Audit log</a>
+</nav>
+<table>
+  <thead><tr><th>Key</th><th>Description</th><th>State</th><th>Last changed</th><th></th></tr></thead>
+  <tbody>
+  {% for f in flags %}
+  <tr>
+    <td><code>{{ f.key }}</code></td>
+    <td>{{ f.description }}</td>
+    <td><span class="pill {{ 'on' if f.enabled else 'off' }}">{{ "On" if f.enabled else "Off" }}</span></td>
+    <td>{{ f.updated_at|dt }} · {{ f.updated_by or "—" }}</td>
+    <td>
+      <form method="post" action="/flags/{{ f.id }}/toggle">
+        <button class="{{ 'danger' if f.enabled else 'primary' }}">{{ "Turn off" if f.enabled else "Turn on" }}</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<section class="card">
+  <h2>New flag</h2>
+  <form method="post" action="/flags" class="inline">
+    <input name="key" placeholder="flag_key" required pattern="[a-z0-9_]{3,100}">
+    <input name="description" placeholder="Description" size="50">
+    <button class="primary">Create (off)</button>
+  </form>
+</section>
+{% endblock %}

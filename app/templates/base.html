@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Internal Tools{% endblock %} · AcmePay</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">AcmePay <span>Internal Tools</span></a>
+    {% if user %}
+    <div class="who">
+      <span>{{ user.name }}</span>
+      <span class="role role-{{ user.role }}">{{ user.role }}</span>
+      <form method="post" action="/logout"><button class="link">Sign out</button></form>
+    </div>
+    {% endif %}
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

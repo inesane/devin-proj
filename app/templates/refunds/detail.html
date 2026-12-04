@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}RF-{{ r.id }}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="/">Apps</a> / <a href="/refunds">Refunds Dashboard</a> / RF-{{ r.id }}</p>
+<h1>RF-{{ r.id }} · {{ r.amount_cents|money }} <span class="status s-{{ r.status }}">{{ r.status|label }}</span></h1>
+<div class="cols">
+  <section class="card">
+    <h2>Request</h2>
+    <dl>
+      <dt>Reason</dt><dd>{{ r.reason }}</dd>
+      <dt>Customer message</dt><dd>“{{ r.customer_message }}”</dd>
+      <dt>Requested</dt><dd>{{ r.created_at|dt }}</dd>
+    </dl>
+  </section>
+  <section class="card">
+    <h2>Transaction</h2>
+    <dl>
+      <dt>Transaction</dt><dd>{{ r.transaction_id }}</dd>
+      <dt>Date</dt><dd>{{ r.transaction_date }}</dd>
+      <dt>Merchant</dt><dd>{{ r.merchant }}</dd>
+      <dt>Payment method</dt><dd>{{ r.payment_method }}</dd>
+      <dt>Amount</dt><dd>{{ r.amount_cents|money }}</dd>
+    </dl>
+  </section>
+  <section class="card">
+    <h2>Customer risk signals</h2>
+    <dl>
+      <dt>Customer</dt><dd>{{ r.customer_name }}<br><span class="muted">{{ r.customer_email }}</span></dd>
+      <dt>Account age</dt><dd class="{{ 'bad' if r.account_age_days < 30 }}">{{ r.account_age_days }} days</dd>
+      <dt>Refunds in last 90 days</dt><dd class="{{ 'bad' if r.prior_refunds_90d >= 2 }}">{{ r.prior_refunds_90d }}</dd>
+    </dl>
+  </section>
+</div>
+
+<section class="card">
+  <h2>Workflow</h2>
+  <ol class="steps">
+    <li class="{{ 'done' if r.reviewed_by }}">
+      <strong>1. Reviewer analysis</strong>
+      {% if r.reviewed_by %}
+        — {{ r.reviewed_by }} at {{ r.reviewed_at|dt }}: <em>{{ r.review_notes }}</em>
+      {% else %}<span class="muted">— waiting for a reviewer</span>{% endif %}
+    </li>
+    <li class="{{ 'done' if r.approved_by }}">
+      <strong>2. Admin final approval</strong>
+      {% if r.approved_by %}
+        — {{ "Approved" if r.status == "approved" else "Rejected" }} by {{ r.approved_by }} at {{ r.approved_at|dt }}{% if r.approval_notes %}: <em>{{ r.approval_notes }}</em>{% endif %}
+      {% elif r.status == "rejected" %}<span class="muted">— not required (rejected by reviewer)</span>
+      {% else %}<span class="muted">— pending</span>{% endif %}
+    </li>
+    {% if r.processor_refund_id %}
+    <li class="done"><strong>3. Refund issued</strong> — processor ref <code>{{ r.processor_refund_id }}</code></li>
+    {% endif %}
+  </ol>
+
+  {% if r.status == "pending_review" and user.role == "reviewer" %}
+  <form method="post" action="/refunds/{{ r.id }}/review" class="decision">
+    <label>Analysis notes <span class="muted">(required)</span><textarea name="notes" rows="3" required></textarea></label>
+    <div class="actions">
+      <button name="recommendation" value="approve" class="primary">Recommend approval → send to admin</button>
+      <button name="recommendation" value="reject" class="danger">Reject request</button>
+    </div>
+  </form>
+  {% elif r.status == "pending_approval" and user.role == "admin" %}
+  <form method="post" action="/refunds/{{ r.id }}/approve" class="decision">
+    <label>Notes <span class="muted">(optional)</span><textarea name="notes" rows="2"></textarea></label>
+    <div class="actions">
+      <button name="decision" value="approve" class="primary">Approve &amp; issue {{ r.amount_cents|money }} refund</button>
+      <button name="decision" value="reject" class="danger">Reject</button>
+    </div>
+  </form>
+  {% elif r.status in ["pending_review", "pending_approval"] %}
+  <p class="muted">Waiting on {{ "a reviewer" if r.status == "pending_review" else "an admin" }}.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Refunds Dashboard{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="/">Apps</a> / Refunds Dashboard</p>
+<h1>Refunds Dashboard</h1>
+<nav class="tabs">
+  {% for t in ["pending_review", "pending_approval", "approved", "rejected"] %}
+  <a href="/refunds?tab={{ t }}" class="{{ 'active' if t == tab }}">{{ t|label }} <span>{{ counts[t] }}</span></a>
+  {% endfor %}
+</nav>
+<table>
+  <thead><tr><th>#</th><th>Customer</th><th>Merchant</th><th class="num">Amount</th><th>Reason</th><th>Prior refunds (90d)</th><th>Reviewer</th><th>Requested</th></tr></thead>
+  <tbody>
+  {% for r in refunds %}
+  <tr>
+    <td><a href="/refunds/{{ r.id }}">RF-{{ r.id }}</a></td>
+    <td>{{ r.customer_name }}</td>
+    <td>{{ r.merchant }}</td>
+    <td class="num">{{ r.amount_cents|money }}</td>
+    <td>{{ r.reason }}</td>
+    <td class="{{ 'bad' if r.prior_refunds_90d >= 2 }}">{{ r.prior_refunds_90d }}</td>
+    <td>{{ r.reviewed_by or "—" }}</td>
+    <td>{{ r.created_at|dt }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="8" class="muted">No refunds.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

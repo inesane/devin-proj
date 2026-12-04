@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Apps{% endblock %}
+{% block content %}
+<h1>Apps</h1>
+<div class="grid">
+  {% for app in apps %}
+  {% if app.allowed %}
+  <a class="card app" href="{{ app.url }}">
+    <h2>{{ app.name }} {% if app.count %}<span class="badge">{{ app.count }}</span>{% endif %}</h2>
+    <p>{{ app.description }}</p>
+  </a>
+  {% else %}
+  <div class="card app locked">
+    <h2>{{ app.name }} <span class="lock">Admin only</span></h2>
+    <p>{{ app.description }}</p>
+  </div>
+  {% endif %}
+  {% endfor %}
+</div>
+{% endblock %}

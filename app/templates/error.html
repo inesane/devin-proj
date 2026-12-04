@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Error{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Something went wrong ({{ exc.status_code }})</h1>
+  <p>{{ exc.detail }}</p>
+  <p><a href="javascript:history.back()">Go back</a> · <a href="/">Apps</a></p>
+</div>
+{% endblock %}

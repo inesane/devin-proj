@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}KYC-{{ case.id }}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="/">Apps</a> / <a href="/kyc">KYC Review Queue</a> / KYC-{{ case.id }}</p>
+<h1>KYC-{{ case.id }} · {{ case.customer_name }} <span class="status s-{{ case.status }}">{{ case.status|label }}</span></h1>
+<p class="flag-reason">Flagged: {{ case.flag_reason }}</p>
+<div class="cols">
+  <section class="card">
+    <h2>Customer</h2>
+    <dl>
+      <dt>Email</dt><dd>{{ case.customer_email }}</dd>
+      <dt>Date of birth</dt><dd>{{ case.date_of_birth }}</dd>
+      <dt>Country</dt><dd>{{ case.country }}</dd>
+      <dt>Signed up</dt><dd>{{ case.created_at|dt }}</dd>
+    </dl>
+  </section>
+  <section class="card">
+    <h2>Identity checks</h2>
+    <dl>
+      <dt>Document</dt><dd>{{ case.document_type }} {{ case.document_number }}</dd>
+      <dt>Expiry</dt><dd>{{ case.document_expiry }}</dd>
+      <dt>Selfie match</dt><dd class="{{ 'bad' if case.selfie_match < 70 }}">{{ case.selfie_match }}%</dd>
+      <dt>Sanctions screening</dt><dd class="{{ 'bad' if case.sanctions_hit }}">{{ "Potential match" if case.sanctions_hit else "Clear" }}</dd>
+      <dt>PEP screening</dt><dd class="{{ 'bad' if case.pep_hit }}">{{ "Potential match" if case.pep_hit else "Clear" }}</dd>
+      <dt>Risk score</dt><dd><span class="risk {{ 'high' if case.risk_score >= 70 else 'med' if case.risk_score >= 50 else 'low' }}">{{ case.risk_score }}</span></dd>
+    </dl>
+  </section>
+</div>
+
+<section class="card">
+  <h2>Review</h2>
+  <dl>
+    <dt>Assignee</dt><dd>{{ case.assigned_to or "Unassigned" }}</dd>
+    {% if case.decided_by %}
+    <dt>Last decision</dt><dd>{{ case.status|label }} by {{ case.decided_by }} at {{ case.decided_at|dt }}</dd>
+    <dt>Notes</dt><dd>{{ case.decision_notes or "—" }}</dd>
+    {% endif %}
+  </dl>
+
+  {% if user.role == "reviewer" %}
+    {% if case.status in ["pending", "needs_info"] %}
+    <form method="post" action="/kyc/{{ case.id }}/claim">
+      <button class="primary">{{ "Resume review" if case.status == "needs_info" else "Start review" }}</button>
+    </form>
+    {% elif case.status == "in_review" and case.assigned_to == user.name %}
+    <form method="post" action="/kyc/{{ case.id }}/decide" class="decision">
+      <label>Notes <span class="muted">(required to reject or request info)</span>
+        <textarea name="notes" rows="3"></textarea></label>
+      <div class="actions">
+        <button name="decision" value="approve" class="primary">Approve</button>
+        <button name="decision" value="needs_info">Request more info</button>
+        <button name="decision" value="reject" class="danger">Reject</button>
+      </div>
+    </form>
+    {% elif case.status == "in_review" %}
+    <p class="muted">In review by {{ case.assigned_to }}.</p>
+    {% endif %}
+  {% else %}
+    <p class="muted">Read-only: KYC decisions are made by reviewers.</p>
+  {% endif %}
+</section>
+{% endblock %}

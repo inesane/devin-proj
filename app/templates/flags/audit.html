@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Flag audit log{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="/">Apps</a> / <a href="/flags">Feature Flag Admin</a> / Audit log</p>
+<h1>Feature Flag Admin</h1>
+<nav class="tabs">
+  <a href="/flags">Flags</a>
+  <a href="/flags/audit" class="active">Audit log</a>
+</nav>
+<table>
+  <thead><tr><th>When (UTC)</th><th>Who</th><th>Flag</th><th>Action</th></tr></thead>
+  <tbody>
+  {% for e in entries %}
+  <tr>
+    <td>{{ e.created_at|dt }}</td>
+    <td>{{ e.actor }}</td>
+    <td><code>{{ e.flag_key }}</code></td>
+    <td><span class="pill {{ 'on' if e.action == 'enabled' else 'off' if e.action == 'disabled' else '' }}">{{ e.action }}</span></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}KYC Review Queue{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="/">Apps</a> / KYC Review Queue</p>
+<h1>KYC Review Queue</h1>
+<nav class="tabs">
+  {% for t in ["open", "pending", "in_review", "needs_info", "approved", "rejected"] %}
+  <a href="/kyc?tab={{ t }}" class="{{ 'active' if t == tab }}">{{ t|label }} <span>{{ counts[t] }}</span></a>
+  {% endfor %}
+</nav>
+<table>
+  <thead><tr><th>#</th><th>Customer</th><th>Country</th><th>Flag reason</th><th>Risk</th><th>Status</th><th>Assignee</th><th>Created</th></tr></thead>
+  <tbody>
+  {% for c in cases %}
+  <tr>
+    <td><a href="/kyc/{{ c.id }}">KYC-{{ c.id }}</a></td>
+    <td>{{ c.customer_name }}</td>
+    <td>{{ c.country }}</td>
+    <td>{{ c.flag_reason }}</td>
+    <td><span class="risk {{ 'high' if c.risk_score >= 70 else 'med' if c.risk_score >= 50 else 'low' }}">{{ c.risk_score }}</span></td>
+    <td><span class="status s-{{ c.status }}">{{ c.status|label }}</span></td>
+    <td>{{ c.assigned_to or "—" }}</td>
+    <td>{{ c.created_at|dt }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="8" class="muted">No cases.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

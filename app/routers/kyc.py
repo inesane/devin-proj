@@ -59,7 +59,7 @@ def decide(case_id: int, decision: str = Form(...), notes: str = Form(""),
         raise HTTPException(409, "Only the assigned reviewer can decide a case that is in review")
     if decision != "approve" and not notes.strip():
         raise HTTPException(400, "Notes are required to reject or request info")
-    case.status = DECISIONS[decision]
+    case.status = case.last_decision = DECISIONS[decision]
     case.decision_notes, case.decided_by, case.decided_at = notes.strip() or None, user.name, datetime.utcnow()
     db.commit()
     return RedirectResponse(f"/kyc/{case_id}", status_code=303)

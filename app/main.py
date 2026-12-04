@@ -20,7 +20,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="AcmePay Internal Tools", lifespan=lifespan)
+app = FastAPI(title="AinePay Internal Tools", lifespan=lifespan)
 app.add_middleware(
     SessionMiddleware,
     secret_key=os.environ.get("SESSION_SECRET", "dev-only-insecure-secret"),

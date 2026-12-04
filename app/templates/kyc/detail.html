@@ -32,7 +32,7 @@
   <dl>
     <dt>Assignee</dt><dd>{{ case.assigned_to or "Unassigned" }}</dd>
     {% if case.decided_by %}
-    <dt>Last decision</dt><dd>{{ case.status|label }} by {{ case.decided_by }} at {{ case.decided_at|dt }}</dd>
+    <dt>Last decision</dt><dd>{{ case.last_decision|label }} by {{ case.decided_by }} at {{ case.decided_at|dt }}</dd>
     <dt>Notes</dt><dd>{{ case.decision_notes or "—" }}</dd>
     {% endif %}
   </dl>

@@ -38,6 +38,7 @@ class KycCase(Base):
     flag_reason: Mapped[str] = mapped_column(String(200))
     status: Mapped[str] = mapped_column(String(20), default="pending")
     assigned_to: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    last_decision: Mapped[str | None] = mapped_column(String(20), nullable=True)
     decision_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     decided_by: Mapped[str | None] = mapped_column(String(100), nullable=True)
     decided_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)

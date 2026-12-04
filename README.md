@@ -1,4 +1,4 @@
-# AcmePay Internal Tools — Devin-built Power Apps replacement (prototype)
+# AinePay Internal Tools — Devin-built Power Apps replacement (prototype)
 
 A proof of concept showing how a fintech engineering team can use **Devin** to build its internal tools as a regular codebase instead of in Microsoft Power Apps. One portal with mock SSO and role-based access hosts the three apps the client runs in Power Apps today:
 
@@ -19,7 +19,7 @@ Seeded users (pick one on the mock SSO page):
 
 - Priya Shah — reviewer
 - Marcus Lee — reviewer
-- Dana Okafor — admin
+- LeGoat James — admin
 
 ## Run it
 

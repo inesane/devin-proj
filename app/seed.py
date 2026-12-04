@@ -49,9 +49,9 @@ def seed(db: Session) -> None:
     now = datetime.utcnow()
 
     db.add_all([
-        User(username="priya", name="Priya Shah", email="priya@acmepay.example", role="reviewer"),
-        User(username="marcus", name="Marcus Lee", email="marcus@acmepay.example", role="reviewer"),
-        User(username="dana", name="Dana Okafor", email="dana@acmepay.example", role="admin"),
+        User(username="priya", name="Priya Shah", email="priya@ainepay.example", role="reviewer"),
+        User(username="marcus", name="Marcus Lee", email="marcus@ainepay.example", role="reviewer"),
+        User(username="legoat", name="LeGoat James", email="legoat@ainepay.example", role="admin"),
     ])
 
     for i in range(24):
@@ -84,7 +84,7 @@ def seed(db: Session) -> None:
         if status in ("in_review", "needs_info", "approved", "rejected"):
             case.assigned_to = rng.choice(["Priya Shah", "Marcus Lee"])
         if status in ("needs_info", "approved", "rejected"):
-            case.decided_by = case.assigned_to
+            case.decided_by, case.last_decision = case.assigned_to, status
             case.decided_at = case.created_at + timedelta(hours=rng.randint(1, 10))
             case.decision_notes = {
                 "needs_info": "Requested proof of address.",
@@ -120,20 +120,20 @@ def seed(db: Session) -> None:
             if status == "rejected" and rng.random() < 0.5:
                 refund.review_notes = "Customer has 4 refunds in 90 days and transaction matches device history. Reject."
         if status == "approved":
-            refund.approved_by = "Dana Okafor"
+            refund.approved_by = "LeGoat James"
             refund.approved_at = created + timedelta(hours=5)
             refund.processor_refund_id = f"re_{rng.randint(10**11, 10**12):x}"
         if status == "rejected" and "Reject." not in (refund.review_notes or ""):
-            refund.approved_by = "Dana Okafor"
+            refund.approved_by = "LeGoat James"
             refund.approved_at = created + timedelta(hours=5)
             refund.approval_notes = "Merchant already issued a credit."
         db.add(refund)
 
     for key, description, enabled in FLAGS:
         updated = now - timedelta(days=rng.randint(1, 30))
-        db.add(FeatureFlag(key=key, description=description, enabled=enabled, updated_by="Dana Okafor", updated_at=updated))
-        db.add(FlagAuditLog(flag_key=key, action="created", actor="Dana Okafor", created_at=updated - timedelta(days=7)))
+        db.add(FeatureFlag(key=key, description=description, enabled=enabled, updated_by="LeGoat James", updated_at=updated))
+        db.add(FlagAuditLog(flag_key=key, action="created", actor="LeGoat James", created_at=updated - timedelta(days=7)))
         if enabled:
-            db.add(FlagAuditLog(flag_key=key, action="enabled", actor="Dana Okafor", created_at=updated))
+            db.add(FlagAuditLog(flag_key=key, action="enabled", actor="LeGoat James", created_at=updated))
 
     db.commit()

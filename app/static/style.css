@@ -37,7 +37,7 @@ button.link { background: none; border: 0; color: #9ca3af; cursor: pointer; padd
 .user-btn .role { margin-left: auto; }
 
 .crumbs { color: #6b7385; margin: 0; font-size: 13px; }
-.tabs { display: flex; gap: 4px; border-bottom: 1px solid #e3e6ec; margin-bottom: 12px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid #e3e6ec; margin-bottom: 12px; }
 .tabs a { padding: 8px 12px; color: #4b5263; border-bottom: 2px solid transparent; }
 .tabs a.active { color: #1d2330; border-color: #2952cc; font-weight: 600; }
 .tabs a span { background: #eef0f4; border-radius: 10px; padding: 0 7px; font-size: 12px; margin-left: 4px; }
@@ -82,3 +82,11 @@ textarea, input { width: 100%; font: inherit; padding: 8px; border: 1px solid #c
 .actions { display: flex; gap: 8px; flex-wrap: wrap; }
 form.inline { display: flex; gap: 8px; }
 form.inline input { margin: 0; width: auto; }
+
+@media (max-width: 700px) {
+  main { padding: 16px; }
+  table { display: block; overflow-x: auto; white-space: nowrap; }
+  form.inline { flex-wrap: wrap; }
+  form.inline input { width: 100%; }
+  dl { grid-template-columns: 120px 1fr; }
+}

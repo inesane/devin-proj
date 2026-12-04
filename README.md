@@ -28,11 +28,18 @@ Seeded users (pick one on the mock SSO page):
 Requires Python 3.10+.
 
 ```bash
+git clone https://github.com/inesane/devin-proj.git
+cd devin-proj
+python3 -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
-Open http://localhost:8000. A SQLite database is created at `data/app.db` and seeded with synthetic customers, KYC cases, refunds and flags on first start. Delete `data/` to reset.
+1. Open http://localhost:8000. You'll land on the mock SSO page.
+2. Sign in as **Priya Shah** (reviewer) to work the KYC queue and do first-pass refund reviews.
+3. Sign out and sign in as **LeGoat James** (admin) to give final refund approval and manage feature flags.
+
+A SQLite database is created at `data/app.db` and seeded with synthetic customers, KYC cases, refunds and flags on first start. Delete `data/` to reset (also required after pulling changes that alter the schema — there are no migrations).
 
 Configuration (optional env vars):
 

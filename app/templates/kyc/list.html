@@ -3,13 +3,20 @@
 {% block content %}
 <p class="crumbs"><a href="/">Apps</a> / KYC Review Queue</p>
 <h1>KYC Review Queue</h1>
+<form method="get" action="/kyc" class="inline search">
+  <input type="hidden" name="tab" value="{{ tab }}">
+  <input name="q" value="{{ q }}" placeholder="Search name or email">
+  <button>Search</button>
+  {% if q %}<a href="/kyc?tab={{ tab }}">Clear</a>{% endif %}
+</form>
 <nav class="tabs">
-  {% for t in ["open", "pending", "in_review", "needs_info", "approved", "rejected"] %}
-  <a href="/kyc?tab={{ t }}" class="{{ 'active' if t == tab }}">{{ t|label }} <span>{{ counts[t] }}</span></a>
+  {% for t in tabs %}
+  <a href="/kyc?tab={{ t }}{% if q %}&q={{ q|urlencode }}{% endif %}" class="{{ 'active' if t == tab }}">{{ "My cases" if t == "mine" else t|label }} <span>{{ counts[t] }}</span></a>
   {% endfor %}
 </nav>
+<p class="muted small">Pending and in-review cases older than {{ sla_hours }}h are past SLA.</p>
 <table>
-  <thead><tr><th>#</th><th>Customer</th><th>Country</th><th>Flag reason</th><th>Risk</th><th>Status</th><th>Assignee</th><th>Created</th></tr></thead>
+  <thead><tr><th>#</th><th>Customer</th><th>Country</th><th>Flag reason</th><th>Risk</th><th>Status</th><th>Assignee</th><th>Age</th></tr></thead>
   <tbody>
   {% for c in cases %}
   <tr>
@@ -20,7 +27,8 @@
     <td><span class="risk {{ 'high' if c.risk_score >= 70 else 'med' if c.risk_score >= 50 else 'low' }}">{{ c.risk_score }}</span></td>
     <td><span class="status s-{{ c.status }}">{{ c.status|label }}</span></td>
     <td>{{ c.assigned_to or "—" }}</td>
-    <td>{{ c.created_at|dt }}</td>
+    {% set overdue = c.status in ["pending", "in_review"] and c.created_at < sla_cutoff %}
+    <td class="{{ 'bad' if overdue }}" title="{{ c.created_at|dt }}">{{ c.created_at|age }}{% if overdue %} · Past SLA{% endif %}</td>
   </tr>
   {% else %}
   <tr><td colspan="8" class="muted">No cases.</td></tr>

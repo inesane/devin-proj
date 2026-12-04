@@ -4,9 +4,11 @@ A proof of concept showing how a fintech engineering team can use **Devin** to b
 
 | App | Who | What it does |
 | --- | --- | --- |
-| **KYC Review Queue** | Reviewer (admin read-only) | Queue of flagged signups sorted by risk score. Each case shows ID document, expiry, selfie match, sanctions/PEP screening. Reviewer claims a case, then approves, rejects, or requests more info (notes required for reject / more info). Only the assigned reviewer can decide. |
+| **KYC Review Queue** | Reviewer (admin read-only) | Queue of flagged signups sorted by risk score, with a "My cases" tab, name/email search, and cases past a 24h SLA highlighted. Each case shows ID document, expiry, selfie match, sanctions/PEP screening. Reviewer claims a case, then approves, rejects, or requests more info (notes required for reject / more info). Only the assigned reviewer can decide. |
 | **Refunds Dashboard** | Reviewer → Admin | Two-stage approval. Reviewer does the initial analysis (transaction, customer risk signals like account age and refunds in the last 90 days) and either rejects (closes the request) or recommends approval. Admin gives final approval, which issues the refund through a mock payment-processor connector. |
-| **Feature Flag Admin** | Admin only | Toggle flags on/off and create new flags. Every change is written to an audit log (who, what, when) shown in the app. |
+| **Feature Flag Admin** | Admin only | Toggle flags on/off separately for staging and prod (prod changes ask for confirmation) and create new flags. Every change is written to an audit log (who, what, which environment, when). Services read flag values from a JSON API. |
+
+KYC cases and refunds each have an **activity timeline** (system events, decisions with notes, comments) so anyone can see the full history of a record, and reviewers/admins can leave comments.
 
 ## Roles
 
@@ -36,6 +38,14 @@ Configuration (optional env vars):
 
 - `DATABASE_URL` — SQLAlchemy URL, default `sqlite:///./data/app.db`
 - `SESSION_SECRET` — cookie signing secret (set this anywhere other than a laptop)
+- `FLAGS_API_KEY` — key services send to the flag read API, default `dev-flags-key`
+
+Flag read API:
+
+```bash
+curl -H "X-API-Key: dev-flags-key" "http://localhost:8000/api/flags?env=prod"
+# {"environment": "prod", "flags": {"card_freeze_v2": true, "crypto_wallet_beta": false, ...}}
+```
 
 ## Tests
 
@@ -43,7 +53,7 @@ Configuration (optional env vars):
 pytest
 ```
 
-Covers the role boundaries (reviewer blocked from flags, admin can't act on KYC, reviewer can't give final refund approval), the KYC and refund state machines, and flag audit logging.
+Covers the role boundaries (reviewer blocked from flags, admin can't act on KYC, reviewer can't give final refund approval), the KYC and refund state machines, timelines/comments, KYC search and My cases, per-environment flag toggles, audit logging and the flag API.
 
 ## Stack and layout
 
@@ -54,10 +64,11 @@ app/
   main.py              app setup, session middleware, error handlers
   auth.py              current_user / require_role dependencies
   apps.py              app registry shown on the dashboard (name, url, allowed roles)
-  models.py            User, KycCase, Refund, FeatureFlag, FlagAuditLog
+  models.py            User, KycCase, Refund, Activity, FeatureFlag, FlagAuditLog
+  activity.py          per-record timeline helpers (KYC cases, refunds)
   seed.py              synthetic B2C fintech data
   connectors/payments.py   mock payment-processor refund call
-  routers/             auth, home, kyc, refunds, flags
+  routers/             auth, home, kyc, refunds, flags, api (flag read API)
   templates/, static/
 tests/
 ```
@@ -72,5 +83,6 @@ This is a prototype. Before real use:
 - **Database:** SQLite → Postgres (e.g. RDS), with migrations (Alembic).
 - **Connectors:** `issue_refund` returns a fake id. Replace with the real Stripe/Adyen call, plus KYC vendor (Persona/Onfido/etc.) data instead of seeded cases.
 - **Security hardening:** CSRF tokens on forms, HTTPS-only cookies, PII masking/field-level access, rate limiting.
-- **Audit:** only flag changes have a dedicated audit log; KYC/refund decisions are recorded on the record itself. A compliance-grade system would use one append-only audit log across all apps.
+- **Audit:** flag changes have an audit log and KYC/refund records have activity timelines, but they're separate tables and not tamper-evident. A compliance-grade system would use one append-only audit log across all apps.
+- **Flags:** on/off per environment only — no percentage rollouts or user targeting, and services poll the API rather than using a cached SDK.
 - **Ops:** hosting (e.g. ECS), logging/monitoring (CloudWatch), backups, CI.

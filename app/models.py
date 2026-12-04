@@ -77,7 +77,8 @@ class FeatureFlag(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     key: Mapped[str] = mapped_column(String(100), unique=True)
     description: Mapped[str] = mapped_column(String(300))
-    enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    staging_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    prod_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
     updated_by: Mapped[str | None] = mapped_column(String(100), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=now)
 
@@ -88,5 +89,20 @@ class FlagAuditLog(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     flag_key: Mapped[str] = mapped_column(String(100))
     action: Mapped[str] = mapped_column(String(20))  # created | enabled | disabled
+    environment: Mapped[str | None] = mapped_column(String(20), nullable=True)
     actor: Mapped[str] = mapped_column(String(100))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+
+class Activity(Base):
+    """Per-record timeline for KYC cases and refunds: decisions, state changes and comments."""
+
+    __tablename__ = "activity"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    entity_type: Mapped[str] = mapped_column(String(20), index=True)  # kyc | refund
+    entity_id: Mapped[int] = mapped_column(Integer, index=True)
+    actor: Mapped[str] = mapped_column(String(100))
+    action: Mapped[str] = mapped_column(String(100))
+    detail: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)

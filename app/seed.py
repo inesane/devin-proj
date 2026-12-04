@@ -3,6 +3,7 @@ from datetime import datetime, timedelta
 
 from sqlalchemy.orm import Session
 
+from .activity import log_activity
 from .models import FeatureFlag, FlagAuditLog, KycCase, Refund, User
 
 FIRST = ["Aarav", "Maya", "Liam", "Sofia", "Noah", "Zara", "Ethan", "Chloe", "Omar", "Isla",
@@ -28,14 +29,14 @@ REFUND_REASONS = [
     ("Subscription cancelled", "I cancelled this subscription last month but was still charged."),
     ("Incorrect amount", "I was charged more than the price shown at checkout."),
 ]
-FLAGS = [
-    ("instant_payouts", "Allow instant bank payouts for verified users", True),
-    ("new_onboarding_flow", "Redesigned signup + KYC capture flow", False),
-    ("card_freeze_v2", "New card freeze/unfreeze experience in the mobile app", True),
-    ("referral_bonus_q4", "Show $20 referral bonus banner", True),
-    ("crypto_wallet_beta", "Crypto wallet beta for internal testers", False),
-    ("high_risk_country_block", "Block signups from high-risk jurisdictions", True),
-    ("savings_goals", "Savings goals feature in the app", False),
+FLAGS = [  # key, description, staging, prod
+    ("instant_payouts", "Allow instant bank payouts for verified users", True, True),
+    ("new_onboarding_flow", "Redesigned signup + KYC capture flow", True, False),
+    ("card_freeze_v2", "New card freeze/unfreeze experience in the mobile app", True, True),
+    ("referral_bonus_q4", "Show $20 referral bonus banner", True, True),
+    ("crypto_wallet_beta", "Crypto wallet beta for internal testers", True, False),
+    ("high_risk_country_block", "Block signups from high-risk jurisdictions", True, True),
+    ("savings_goals", "Savings goals feature in the app", False, False),
 ]
 
 
@@ -92,6 +93,14 @@ def seed(db: Session) -> None:
                 "rejected": "Document appears altered; selfie does not match ID.",
             }[status]
         db.add(case)
+        db.flush()
+        log_activity(db, "kyc", case.id, "System", "Flagged for review", reason, case.created_at)
+        if case.assigned_to:
+            log_activity(db, "kyc", case.id, case.assigned_to, "Started review", None,
+                         case.created_at + timedelta(minutes=30))
+        if case.decided_by:
+            action = {"needs_info": "Requested more info", "approved": "Approved", "rejected": "Rejected"}[status]
+            log_activity(db, "kyc", case.id, case.decided_by, action, case.decision_notes, case.decided_at)
 
     for i in range(20):
         name, email = _name(rng)
@@ -128,12 +137,28 @@ def seed(db: Session) -> None:
             refund.approved_at = created + timedelta(hours=5)
             refund.approval_notes = "Merchant already issued a credit."
         db.add(refund)
+        db.flush()
+        log_activity(db, "refund", refund.id, name, "Refund requested", message, created)
+        if refund.reviewed_by:
+            action = "Rejected request" if refund.review_notes.endswith("Reject.") else "Recommended approval"
+            log_activity(db, "refund", refund.id, refund.reviewed_by, action, refund.review_notes, refund.reviewed_at)
+        if refund.approved_by:
+            action = "Final approval" if status == "approved" else "Final rejection"
+            log_activity(db, "refund", refund.id, refund.approved_by, action, refund.approval_notes, refund.approved_at)
+        if refund.processor_refund_id:
+            log_activity(db, "refund", refund.id, "Payments", "Refund issued", refund.processor_refund_id,
+                         refund.approved_at)
 
-    for key, description, enabled in FLAGS:
+    for key, description, staging, prod in FLAGS:
         updated = now - timedelta(days=rng.randint(1, 30))
-        db.add(FeatureFlag(key=key, description=description, enabled=enabled, updated_by="LeGoat James", updated_at=updated))
+        db.add(FeatureFlag(key=key, description=description, staging_enabled=staging, prod_enabled=prod,
+                           updated_by="LeGoat James", updated_at=updated))
         db.add(FlagAuditLog(flag_key=key, action="created", actor="LeGoat James", created_at=updated - timedelta(days=7)))
-        if enabled:
-            db.add(FlagAuditLog(flag_key=key, action="enabled", actor="LeGoat James", created_at=updated))
+        if staging:
+            db.add(FlagAuditLog(flag_key=key, action="enabled", environment="staging", actor="LeGoat James",
+                                created_at=updated - timedelta(days=3)))
+        if prod:
+            db.add(FlagAuditLog(flag_key=key, action="enabled", environment="prod", actor="LeGoat James",
+                                created_at=updated))
 
     db.commit()

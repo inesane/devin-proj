@@ -73,4 +73,6 @@
   <p class="muted">Waiting on {{ "a reviewer" if r.status == "pending_review" else "an admin" }}.</p>
   {% endif %}
 </section>
+
+{% include "_timeline.html" %}
 {% endblock %}

@@ -90,3 +90,14 @@ form.inline input { margin: 0; width: auto; }
   form.inline input { width: 100%; }
   dl { grid-template-columns: 120px 1fr; }
 }
+
+.small { font-size: 12px; }
+button.small { padding: 3px 10px; }
+form.toggle { display: flex; align-items: center; gap: 8px; }
+form.search { margin-bottom: 8px; max-width: 480px; align-items: center; }
+form.search input[name=q] { flex: 1; }
+.timeline { list-style: none; padding: 0; margin: 0 0 14px; border-left: 2px solid #e3e6ec; }
+.timeline li { padding: 0 0 12px 14px; position: relative; }
+.timeline li::before { content: ""; position: absolute; left: -6px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: #cfd4dd; }
+.timeline .detail { color: #4b5263; margin-top: 2px; }
+.timeline .detail.comment { background: #f5f6f8; border-radius: 6px; padding: 6px 10px; }

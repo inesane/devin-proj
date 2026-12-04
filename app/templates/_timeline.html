@@ -1,0 +1,17 @@
+<section class="card" id="activity">
+  <h2>Activity</h2>
+  <ul class="timeline">
+    {% for a in activity %}
+    <li>
+      <div><strong>{{ a.actor }}</strong> · {{ a.action }} <span class="muted">· {{ a.created_at|dt }}</span></div>
+      {% if a.detail %}<div class="detail{{ ' comment' if a.action == 'Commented' }}">{{ a.detail }}</div>{% endif %}
+    </li>
+    {% else %}
+    <li class="muted">No activity yet.</li>
+    {% endfor %}
+  </ul>
+  <form method="post" action="{{ comment_url }}" class="inline">
+    <input name="body" placeholder="Add a comment for the team…" required>
+    <button>Comment</button>
+  </form>
+</section>

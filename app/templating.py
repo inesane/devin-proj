@@ -1,3 +1,4 @@
+from datetime import datetime
 from pathlib import Path
 
 from fastapi.templating import Jinja2Templates
@@ -17,4 +18,9 @@ def label(value: str) -> str:
     return value.replace("_", " ").capitalize() if value else ""
 
 
-templates.env.filters.update(money=money, dt=dt, label=label)
+def age(value: datetime) -> str:
+    hours = int((datetime.utcnow() - value).total_seconds() // 3600)
+    return f"{hours // 24}d {hours % 24}h" if hours >= 24 else f"{hours}h"
+
+
+templates.env.filters.update(money=money, dt=dt, label=label, age=age)

@@ -8,30 +8,41 @@
   <a href="/flags/audit">Audit log</a>
 </nav>
 <table>
-  <thead><tr><th>Key</th><th>Description</th><th>State</th><th>Last changed</th><th></th></tr></thead>
+  <thead><tr><th>Key</th><th>Description</th><th>Staging</th><th>Prod</th><th>Last changed</th></tr></thead>
   <tbody>
   {% for f in flags %}
   <tr>
     <td><code>{{ f.key }}</code></td>
     <td>{{ f.description }}</td>
-    <td><span class="pill {{ 'on' if f.enabled else 'off' }}">{{ "On" if f.enabled else "Off" }}</span></td>
-    <td>{{ f.updated_at|dt }} · {{ f.updated_by or "—" }}</td>
+    {% for env in environments %}
+    {% set on = f[env ~ "_enabled"] %}
     <td>
-      <form method="post" action="/flags/{{ f.id }}/toggle">
-        <button class="{{ 'danger' if f.enabled else 'primary' }}">{{ "Turn off" if f.enabled else "Turn on" }}</button>
+      <form method="post" action="/flags/{{ f.id }}/toggle" class="toggle"
+            {% if env == "prod" %}onsubmit="return confirm('{{ 'Disable' if on else 'Enable' }} {{ f.key }} in PRODUCTION?')"{% endif %}>
+        <input type="hidden" name="environment" value="{{ env }}">
+        <span class="pill {{ 'on' if on else 'off' }}">{{ "On" if on else "Off" }}</span>
+        <button class="small {{ 'danger' if on else 'primary' }}">{{ "Turn off" if on else "Turn on" }}</button>
       </form>
     </td>
+    {% endfor %}
+    <td>{{ f.updated_at|dt }} · {{ f.updated_by or "—" }}</td>
   </tr>
   {% endfor %}
   </tbody>
 </table>
 
 <section class="card">
+  <h2>Read API</h2>
+  <p class="muted">Services read flag values at runtime:</p>
+  <code>curl -H "X-API-Key: $FLAGS_API_KEY" "http://localhost:8000/api/flags?env=prod"</code>
+</section>
+
+<section class="card">
   <h2>New flag</h2>
   <form method="post" action="/flags" class="inline">
     <input name="key" placeholder="flag_key" required pattern="[a-z0-9_]{3,100}">
     <input name="description" placeholder="Description" size="50">
-    <button class="primary">Create (off)</button>
+    <button class="primary">Create (off everywhere)</button>
   </form>
 </section>
 {% endblock %}

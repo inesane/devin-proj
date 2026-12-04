@@ -8,13 +8,14 @@
   <a href="/flags/audit" class="active">Audit log</a>
 </nav>
 <table>
-  <thead><tr><th>When (UTC)</th><th>Who</th><th>Flag</th><th>Action</th></tr></thead>
+  <thead><tr><th>When (UTC)</th><th>Who</th><th>Flag</th><th>Environment</th><th>Action</th></tr></thead>
   <tbody>
   {% for e in entries %}
   <tr>
     <td>{{ e.created_at|dt }}</td>
     <td>{{ e.actor }}</td>
     <td><code>{{ e.flag_key }}</code></td>
+    <td>{{ e.environment or "—" }}</td>
     <td><span class="pill {{ 'on' if e.action == 'enabled' else 'off' if e.action == 'disabled' else '' }}">{{ e.action }}</span></td>
   </tr>
   {% endfor %}

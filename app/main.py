@@ -3,14 +3,14 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
 from .auth import Forbidden, NotAuthenticated
 from .db import init_db
-from .routers import auth, flags, home, kyc, refunds
+from .routers import api, auth, flags, home, kyc, refunds
 from .templating import templates
 
 
@@ -29,7 +29,7 @@ app.add_middleware(
 )
 app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
 
-for module in (auth, home, kyc, refunds, flags):
+for module in (auth, home, kyc, refunds, flags, api):
     app.include_router(module.router)
 
 
@@ -45,4 +45,6 @@ async def forbidden(request: Request, exc: Forbidden):
 
 @app.exception_handler(StarletteHTTPException)
 async def http_error(request: Request, exc: StarletteHTTPException):
+    if request.url.path.startswith("/api/"):
+        return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
     return templates.TemplateResponse(request, "error.html", {"exc": exc}, status_code=exc.status_code)

@@ -26,7 +26,7 @@ def test_reviewer_cannot_access_flags(login):
     c = login("priya")
     assert c.get("/flags").status_code == 403
     assert c.get("/flags/audit").status_code == 403
-    assert c.post("/flags/1/toggle").status_code == 403
+    assert c.post("/flags/1/toggle", data={"environment": "prod"}).status_code == 403
 
 
 def test_kyc_end_to_end_by_reviewer(login):
@@ -77,18 +77,62 @@ def test_reviewer_rejection_closes_refund(login):
     assert login("legoat").post(f"/refunds/{refund.id}/approve", data={"decision": "approve"}).status_code == 409
 
 
-def test_flag_toggle_and_create_are_audited(login):
+def test_flag_toggle_per_environment_and_create_are_audited(login):
+    from app.models import FeatureFlag
+
     c = login("legoat")
-    with SessionLocal() as db:
-        before = db.query(FlagAuditLog).count()
-    c.post("/flags/1/toggle")
+    before = first(FeatureFlag, id=1)
+    c.post("/flags/1/toggle", data={"environment": "staging"})
     c.post("/flags", data={"key": "new_card_design", "description": "Test"})
+    after = first(FeatureFlag, id=1)
+    assert after.staging_enabled != before.staging_enabled and after.prod_enabled == before.prod_enabled
     with SessionLocal() as db:
-        entries = db.query(FlagAuditLog).order_by(FlagAuditLog.id.desc()).limit(2).all()
-        assert db.query(FlagAuditLog).count() == before + 2
-    assert [e.action for e in entries] == ["created", entries[1].action]
-    assert entries[1].action in ("enabled", "disabled") and all(e.actor == "LeGoat James" for e in entries)
+        toggled, created = db.query(FlagAuditLog).order_by(FlagAuditLog.id.desc()).limit(2).all()[::-1]
+    assert toggled.environment == "staging" and toggled.actor == "LeGoat James"
+    assert created.action == "created" and created.flag_key == "new_card_design"
     assert "new_card_design" in c.get("/flags/audit").text
+
+
+def test_flags_read_api(login):
+    from fastapi.testclient import TestClient
+    from app.main import app
+
+    client = TestClient(app)
+    assert client.get("/api/flags").status_code == 401
+    r = client.get("/api/flags?env=staging", headers={"X-API-Key": "dev-flags-key"})
+    assert r.status_code == 200 and r.json()["flags"]["new_onboarding_flow"] is True
+    r = client.get("/api/flags?env=prod", headers={"X-API-Key": "dev-flags-key"})
+    assert r.json()["flags"]["new_onboarding_flow"] is False
+    login("legoat").post("/flags/2/toggle", data={"environment": "prod"})  # flags ordered by insert: id 2 = new_onboarding_flow
+    r = client.get("/api/flags?env=prod", headers={"X-API-Key": "dev-flags-key"})
+    assert r.json()["flags"]["new_onboarding_flow"] is True
+
+
+def test_case_timeline_and_comments(login):
+    case = first(KycCase, status="pending")
+    c = login("priya")
+    c.post(f"/kyc/{case.id}/claim")
+    c.post(f"/kyc/{case.id}/comment", data={"body": "Checking DOB against OFAC entry"})
+    page = c.get(f"/kyc/{case.id}").text
+    assert "Flagged for review" in page and "Started review" in page and "Checking DOB against OFAC entry" in page
+
+    refund = first(Refund, status="pending_review")
+    c.post(f"/refunds/{refund.id}/review", data={"recommendation": "approve", "notes": "Duplicate confirmed"})
+    login("legoat").post(f"/refunds/{refund.id}/approve", data={"decision": "approve"})
+    page = c.get(f"/refunds/{refund.id}").text
+    assert "Recommended approval" in page and "Final approval" in page and "Refund issued" in page
+
+
+def test_kyc_my_cases_and_search(login):
+    case = first(KycCase, status="pending")
+    c = login("marcus")
+    c.post(f"/kyc/{case.id}/claim")
+    mine = c.get("/kyc?tab=mine").text
+    assert f"KYC-{case.id}<" in mine
+    assert "Priya Shah" not in mine
+    found = c.get("/kyc", params={"tab": "open", "q": case.customer_email}).text
+    assert f"KYC-{case.id}<" in found
+    assert "My cases" not in login("legoat").get("/kyc").text
 
 
 def test_kyc_resume_keeps_last_decision(login):

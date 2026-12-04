@@ -144,3 +144,11 @@ def test_kyc_resume_keeps_last_decision(login):
     updated = first(KycCase, id=case.id)
     assert updated.status == "in_review" and updated.last_decision == "needs_info"
     assert "Needs info by Priya Shah" in c.get(f"/kyc/{case.id}").text
+
+
+def test_kyc_search_is_unicode_case_insensitive(login):
+    with SessionLocal() as db:
+        case = db.query(KycCase).filter(KycCase.customer_name.like("%ü%")).first()
+    assert case is not None
+    page = login("priya").get("/kyc", params={"tab": case.status, "q": case.customer_name.upper()}).text
+    assert f"KYC-{case.id}<" in page

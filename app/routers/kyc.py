@@ -2,7 +2,7 @@ from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from ..activity import log_activity, timeline
@@ -38,8 +38,9 @@ def queue(request: Request, tab: str = "open", q: str = "", user: User = Depends
         else:
             query = query.filter(KycCase.status.in_(TABS[t]))
         if q.strip():
-            like = f"%{q.strip()}%"
-            query = query.filter(or_(KycCase.customer_name.ilike(like), KycCase.customer_email.ilike(like)))
+            like = f"%{q.strip().casefold()}%"
+            query = query.filter(or_(func.casefold(KycCase.customer_name).like(like),
+                                     func.casefold(KycCase.customer_email).like(like)))
         return query
 
     tabs = (["mine"] if user.role == "reviewer" else []) + list(TABS)

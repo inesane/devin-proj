@@ -4,8 +4,8 @@ A proof of concept showing how a fintech engineering team can use **Devin** to b
 
 | App | Who | What it does |
 | --- | --- | --- |
-| **KYC Review Queue** | Reviewer (admin read-only) | Queue of flagged signups sorted by risk score, with a "My cases" tab, name/email search, and cases past a 24h SLA highlighted. Each case shows ID document, expiry, selfie match, sanctions/PEP screening. Reviewer claims a case, then approves, rejects, or requests more info (notes required for reject / more info). Only the assigned reviewer can decide. |
-| **Refunds Dashboard** | Reviewer → Admin | Two-stage approval. Reviewer does the initial analysis (transaction, customer risk signals like account age and refunds in the last 90 days) and either rejects (closes the request) or recommends approval. Admin gives final approval, which issues the refund through a mock payment-processor connector. |
+| **KYC Review Queue** | Reviewer (admin read-only) | Opens on an Overview tab (cases by status and open cases by risk as pie charts, plus open / past-SLA / high-risk counts). Queue of flagged signups sorted by risk score, with a "My cases" tab, name/email search, and cases past a 24h SLA highlighted. Each case shows ID document, expiry, selfie match, sanctions/PEP screening. Reviewer claims a case, then approves, rejects, or requests more info (notes required for reject / more info). Only the assigned reviewer can decide. |
+| **Refunds Dashboard** | Reviewer → Admin | Opens on an Overview tab (requests by status and by reason as pie charts, plus value in flight and total refunded). Two-stage approval. Reviewer does the initial analysis (transaction, customer risk signals like account age and refunds in the last 90 days) and either rejects (closes the request) or recommends approval. Admin gives final approval, which issues the refund through a mock payment-processor connector. |
 | **Feature Flag Admin** | Admin only | Toggle flags on/off separately for staging and prod (prod changes ask for confirmation) and create new flags. Every change is written to an audit log (who, what, which environment, when). Services read flag values from a JSON API. |
 
 KYC cases and refunds each have an **activity timeline** (system events, decisions with notes, comments) so anyone can see the full history of a record, and reviewers/admins can leave comments.
@@ -60,7 +60,7 @@ curl -H "X-API-Key: dev-flags-key" "http://localhost:8000/api/flags?env=prod"
 pytest
 ```
 
-Covers the role boundaries (reviewer blocked from flags, admin can't act on KYC, reviewer can't give final refund approval), the KYC and refund state machines, timelines/comments, KYC search and My cases, per-environment flag toggles, audit logging and the flag API.
+Covers the role boundaries (reviewer blocked from flags, admin can't act on KYC, reviewer can't give final refund approval), the KYC and refund state machines, overview charts, timelines/comments, KYC search and My cases, per-environment flag toggles, audit logging and the flag API.
 
 ## Stack and layout
 

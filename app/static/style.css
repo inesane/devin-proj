@@ -101,3 +101,17 @@ form.search input[name=q] { flex: 1; }
 .timeline li::before { content: ""; position: absolute; left: -6px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: #cfd4dd; }
 .timeline .detail { color: #4b5263; margin-top: 2px; }
 .timeline .detail.comment { background: #f5f6f8; border-radius: 6px; padding: 6px 10px; }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.stat { margin: 0; }
+.stat-value { font-size: 24px; font-weight: 700; }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+.chart { margin: 0; }
+.chart-body { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+.donut { width: 180px; height: 180px; transform: none; }
+.donut a circle:hover { stroke-width: 7; cursor: pointer; }
+.donut-total { font-size: 8px; font-weight: 700; text-anchor: middle; fill: #1d2330; }
+.donut-unit { font-size: 3px; text-anchor: middle; fill: #6b7385; text-transform: uppercase; }
+.legend { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }

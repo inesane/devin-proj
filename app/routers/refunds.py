@@ -9,7 +9,7 @@ from ..auth import current_user, require_role
 from ..connectors.payments import issue_refund
 from ..db import get_db
 from ..models import Refund, User
-from ..templating import templates
+from ..templating import PALETTE, STATUS_COLORS, money, pie, templates
 
 router = APIRouter(prefix="/refunds")
 
@@ -26,12 +26,36 @@ def _get(db: Session, refund_id: int) -> Refund:
 @router.get("")
 def dashboard(request: Request, tab: str | None = None, user: User = Depends(current_user),
               db: Session = Depends(get_db)):
-    if tab not in TABS:
-        tab = "pending_approval" if user.role == "admin" else "pending_review"
-    refunds = db.query(Refund).filter_by(status=tab).order_by(Refund.created_at).all()
+    if tab not in ["overview"] + TABS:
+        tab = "overview"
     counts = {t: db.query(Refund).filter_by(status=t).count() for t in TABS}
-    return templates.TemplateResponse(request, "refunds/list.html",
-                                      {"user": user, "refunds": refunds, "tab": tab, "counts": counts})
+    ctx = {"user": user, "tab": tab, "counts": counts}
+    if tab == "overview":
+        ctx.update(_overview(db, counts))
+    else:
+        ctx["refunds"] = db.query(Refund).filter_by(status=tab).order_by(Refund.created_at).all()
+    return templates.TemplateResponse(request, "refunds/list.html", ctx)
+
+
+def _overview(db: Session, counts: dict) -> dict:
+    refunds = db.query(Refund).all()
+    status_pie = pie([{"label": t.replace("_", " ").capitalize(), "count": counts[t],
+                       "color": STATUS_COLORS[t], "href": f"/refunds?tab={t}"} for t in TABS])
+    reasons: dict[str, int] = {}
+    for r in refunds:
+        reasons[r.reason] = reasons.get(r.reason, 0) + 1
+    ranked = sorted(reasons.items(), key=lambda kv: -kv[1])
+    reason_pie = pie([{"label": reason, "count": n, "color": PALETTE[i % len(PALETTE)]}
+                      for i, (reason, n) in enumerate(ranked)])
+    in_flight = sum(r.amount_cents for r in refunds if r.status in ("pending_review", "pending_approval"))
+    refunded = sum(r.amount_cents for r in refunds if r.status == "approved")
+    stats = [
+        ("Awaiting review", counts["pending_review"], None),
+        ("Awaiting admin approval", counts["pending_approval"], None),
+        ("Value in flight", money(in_flight), None),
+        ("Refunded", money(refunded), None),
+    ]
+    return {"status_pie": status_pie, "reason_pie": reason_pie, "stats": stats}
 
 
 @router.get("/{refund_id}")

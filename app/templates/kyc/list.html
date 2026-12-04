@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}KYC Review Queue{% endblock %}
 {% block content %}
+{% from "_charts.html" import donut, stat_cards %}
 <p class="crumbs"><a href="/">Apps</a> / KYC Review Queue</p>
 <h1>KYC Review Queue</h1>
 <form method="get" action="/kyc" class="inline search">
@@ -11,9 +12,17 @@
 </form>
 <nav class="tabs">
   {% for t in tabs %}
-  <a href="/kyc?tab={{ t }}{% if q %}&q={{ q|urlencode }}{% endif %}" class="{{ 'active' if t == tab }}">{{ "My cases" if t == "mine" else t|label }} <span>{{ counts[t] }}</span></a>
+  <a href="/kyc?tab={{ t }}{% if q %}&q={{ q|urlencode }}{% endif %}" class="{{ 'active' if t == tab }}">{{ "My cases" if t == "mine" else t|label }}{% if t in counts %} <span>{{ counts[t] }}</span>{% endif %}</a>
   {% endfor %}
 </nav>
+{% if tab == "overview" %}
+{{ stat_cards(stats) }}
+<div class="charts">
+  {{ donut(status_pie, "Cases by status", "cases") }}
+  {{ donut(risk_pie, "Open cases by risk", "open") }}
+</div>
+<p class="muted small">Past SLA = pending or in-review cases older than {{ sla_hours }}h. Click a slice or legend entry to open that queue.</p>
+{% else %}
 <p class="muted small">Pending and in-review cases older than {{ sla_hours }}h are past SLA.</p>
 <table>
   <thead><tr><th>#</th><th>Customer</th><th>Country</th><th>Flag reason</th><th>Risk</th><th>Status</th><th>Assignee</th><th>Age</th></tr></thead>
@@ -35,4 +44,5 @@
   {% endfor %}
   </tbody>
 </table>
+{% endif %}
 {% endblock %}

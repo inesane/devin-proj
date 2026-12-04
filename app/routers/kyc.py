@@ -9,7 +9,7 @@ from ..activity import log_activity, timeline
 from ..auth import current_user, require_role
 from ..db import get_db
 from ..models import KycCase, User
-from ..templating import templates
+from ..templating import STATUS_COLORS, pie, templates
 
 router = APIRouter(prefix="/kyc")
 
@@ -29,7 +29,7 @@ def _get(db: Session, case_id: int) -> KycCase:
 
 
 @router.get("")
-def queue(request: Request, tab: str = "open", q: str = "", user: User = Depends(current_user),
+def queue(request: Request, tab: str = "overview", q: str = "", user: User = Depends(current_user),
           db: Session = Depends(get_db)):
     def scoped(t: str):
         query = db.query(KycCase)
@@ -43,16 +43,39 @@ def queue(request: Request, tab: str = "open", q: str = "", user: User = Depends
                                      func.casefold(KycCase.customer_email).like(like)))
         return query
 
-    tabs = (["mine"] if user.role == "reviewer" else []) + list(TABS)
+    tabs = ["overview"] + (["mine"] if user.role == "reviewer" else []) + list(TABS)
     if tab not in tabs:
+        tab = "overview"
+    if tab == "overview" and q.strip():
         tab = "open"
-    cases = scoped(tab).order_by(KycCase.risk_score.desc(), KycCase.created_at).all()
-    counts = {t: scoped(t).count() for t in tabs}
+    counts = {t: scoped(t).count() for t in tabs if t != "overview"}
     sla_cutoff = datetime.utcnow() - timedelta(hours=SLA_HOURS)
-    return templates.TemplateResponse(request, "kyc/list.html", {
-        "user": user, "cases": cases, "tab": tab, "tabs": tabs, "counts": counts, "q": q,
-        "sla_cutoff": sla_cutoff, "sla_hours": SLA_HOURS,
-    })
+    ctx = {"user": user, "tab": tab, "tabs": tabs, "counts": counts, "q": q,
+           "sla_cutoff": sla_cutoff, "sla_hours": SLA_HOURS}
+    if tab == "overview":
+        ctx.update(_overview(db, user, counts, sla_cutoff))
+    else:
+        ctx["cases"] = scoped(tab).order_by(KycCase.risk_score.desc(), KycCase.created_at).all()
+    return templates.TemplateResponse(request, "kyc/list.html", ctx)
+
+
+def _overview(db: Session, user: User, counts: dict, sla_cutoff: datetime) -> dict:
+    statuses = ["pending", "in_review", "needs_info", "approved", "rejected"]
+    status_pie = pie([{"label": s.replace("_", " ").capitalize(), "count": counts[s],
+                       "color": STATUS_COLORS[s], "href": f"/kyc?tab={s}"} for s in statuses])
+    open_cases = db.query(KycCase).filter(KycCase.status.in_(OPEN)).all()
+    bands = [("High (70+)", "#ef4444", lambda r: r >= 70), ("Medium (50-69)", "#f59e0b", lambda r: 50 <= r < 70),
+             ("Low (<50)", "#22c55e", lambda r: r < 50)]
+    risk_pie = pie([{"label": name, "color": color, "count": sum(1 for c in open_cases if test(c.risk_score))}
+                    for name, color, test in bands])
+    stats = [
+        ("Open cases", counts["open"], None),
+        ("Past SLA", sum(1 for c in open_cases if c.status != "needs_info" and c.created_at < sla_cutoff), "bad"),
+        ("High risk open", risk_pie["slices"][0]["count"], None),
+    ]
+    if user.role == "reviewer":
+        stats.append(("Assigned to me", counts["mine"], None))
+    return {"status_pie": status_pie, "risk_pie": risk_pie, "stats": stats}
 
 
 @router.get("/{case_id}")

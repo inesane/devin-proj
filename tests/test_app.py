@@ -152,3 +152,20 @@ def test_kyc_search_is_unicode_case_insensitive(login):
     assert case is not None
     page = login("priya").get("/kyc", params={"tab": case.status, "q": case.customer_name.upper()}).text
     assert f"KYC-{case.id}<" in page
+
+
+def test_overview_is_default_with_charts(login):
+    from app.models import Refund as R
+
+    c = login("priya")
+    kyc = c.get("/kyc").text
+    assert "Cases by status" in kyc and "Open cases by risk" in kyc and "Assigned to me" in kyc
+    with SessionLocal() as db:
+        pending = db.query(KycCase).filter_by(status="pending").count()
+        awaiting = db.query(R).filter_by(status="pending_approval").count()
+    assert f"Pending</a>\n        <span class=\"muted\">{pending} ·" in kyc
+    refunds = login("legoat").get("/refunds").text
+    assert "Requests by status" in refunds and "Requests by reason" in refunds
+    assert f"Pending approval</a>\n        <span class=\"muted\">{awaiting} ·" in refunds
+    assert "<table>" in c.get("/refunds?tab=pending_review").text
+    assert "KYC-" in c.get("/kyc", params={"q": "a"}).text  # searching from overview shows results
